@@ -1,96 +1,65 @@
-import Image from 'next/image';
 import type { Product } from '@/types';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, ExternalLink, Star, Truck, XCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
   product: Product;
-  pincode: string;
+  isBest: boolean;
 }
 
-export function ProductCard({ product, pincode }: ProductCardProps) {
-  const discount = product.originalPrice
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
-    : 0;
+const platformStyles: Record<string, string> = {
+  amazon: 'bg-[#ff9900]',
+  flipkart: 'bg-[#047bd6]',
+  myntra: 'bg-[#ff3e6c]',
+  meesho: 'bg-[#9c1ab0]',
+  ajio: 'bg-[#000000]',
+  zepto: 'bg-[#7c3aed]',
+  tatacliq: 'bg-[#e21e2f]',
+};
+
+export function ProductCard({ product, isBest }: ProductCardProps) {
+
+  const platformClass = platformStyles[product.store.toLowerCase()] ?? 'bg-gray-500';
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden transition-shadow duration-300 hover:shadow-xl">
-      <CardHeader className="relative p-0">
-        <Image
-          src={product.imageUrl}
-          alt={product.name}
-          width={400}
-          height={400}
-          data-ai-hint={product.imageHint}
-          className="aspect-square w-full object-cover"
-        />
-        {discount > 0 && (
-          <Badge
-            variant="destructive"
-            className="absolute right-2 top-2 bg-primary text-primary-foreground"
-          >
-            {discount}% OFF
-          </Badge>
-        )}
-      </CardHeader>
-      <CardContent className="flex-1 p-4">
-        <div className="mb-2 flex items-start justify-between">
-          <CardTitle className="font-headline text-lg leading-tight">
-            {product.name}
-          </CardTitle>
-          <div className="ml-2 flex flex-shrink-0 items-center gap-1">
-            <Star className="h-4 w-4 text-primary" fill="hsl(var(--primary))" />
-            <span className="font-semibold">{product.rating}</span>
-          </div>
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 text-card-foreground transition-all duration-300 hover:translate-y-[-5px] hover:shadow-2xl hover:border-primary">
+      {isBest && (
+        <div className="absolute right-4 top-4 rounded-full bg-gradient-to-r from-green-400 to-green-600 px-3 py-1 text-xs font-bold text-white">
+          Best Price!
         </div>
-        <CardDescription className="text-sm">{product.brand}</CardDescription>
-      </CardContent>
-      <CardFooter className="flex flex-col items-start gap-4 p-4 pt-0">
-        <div className="w-full">
-          <div className="flex items-baseline gap-2">
-            <p className="font-headline text-2xl font-bold">
-              ₹{product.price.toLocaleString()}
-            </p>
-            {product.originalPrice && (
-              <p className="text-sm text-muted-foreground line-through">
-                ₹{product.originalPrice.toLocaleString()}
-              </p>
-            )}
-          </div>
-          <p className="text-xs font-semibold text-muted-foreground">
-            on {product.store}
-          </p>
+      )}
+      <div className="mb-4 flex items-center gap-3">
+        <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold text-white", platformClass)}>
+          {product.store.substring(0, 3).toUpperCase()}
         </div>
-        <div className="w-full space-y-2 text-xs text-muted-foreground">
-          {product.availability === 'in-stock' ? (
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
-              <span>Available in {pincode}</span>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <XCircle className="h-4 w-4 text-destructive" />
-              <span>Unavailable in {pincode}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4" />
-            <span>{product.deliveryTime} delivery</span>
-          </div>
+        <div className="font-semibold">{product.storeName}</div>
+      </div>
+      <p className="mb-2 h-14 text-lg font-semibold leading-tight">{product.name}</p>
+      <p className="mb-2 text-2xl font-bold text-primary">
+        ₹{product.price.toLocaleString()}
+      </p>
+      <div className="mb-4 space-y-2 text-sm text-muted-foreground">
+        <div className="flex items-center gap-2">
+            <i className="fas fa-check-circle text-green-500 w-4 text-center"></i> 
+            <span>{product.availability}</span>
         </div>
-        <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-          Buy Now <ExternalLink className="ml-2 h-4 w-4" />
-        </Button>
-      </CardFooter>
-    </Card>
+        <div className="flex items-center gap-2">
+            <i className="fas fa-truck w-4 text-center"></i> 
+            <span>{product.deliveryTime}</span>
+        </div>
+        <div className="flex items-center gap-2">
+            <i className="fas fa-star text-yellow-500 w-4 text-center"></i>
+            <span>{product.rating}</span>
+        </div>
+      </div>
+
+      <Button
+        onClick={() => window.open(product.url, '_blank')}
+        className="w-full bg-gradient-to-r from-primary to-accent text-white font-bold text-base hover:scale-105 transition-transform"
+      >
+        <i className="fas fa-shopping-cart mr-2"></i>
+        Buy on {product.storeName}
+      </Button>
+    </div>
   );
 }

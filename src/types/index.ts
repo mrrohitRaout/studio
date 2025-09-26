@@ -7,10 +7,11 @@ export type Product = {
   price: number;
   originalPrice?: number;
   store: string;
+  storeName: string;
   imageUrl: string;
   imageHint: string;
-  availability: 'in-stock' | 'out-of-stock';
+  availability: string;
   deliveryTime: string;
-  returnPolicy: string;
-  rating: number;
+  url: string;
+  rating: string;
 };

@@ -1,24 +1,11 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
-import {
-  MapPin,
-  Search,
-  SlidersHorizontal,
-  LayoutGrid,
-  List,
-  X,
-} from 'lucide-react';
-import { mockProducts, filterOptions } from '@/lib/mock-data';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { Search } from 'lucide-react';
+import { productDatabase, platforms } from '@/lib/mock-data';
 import type { Product } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -28,259 +15,291 @@ import {
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { ProductCard } from '@/components/product-card';
-import { Separator } from '@/components/ui/separator';
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+
+// Helper function from the provided HTML
+function parseNaturalLanguage(query: string): Partial<{[key: string]: string}> {
+  if (!query || typeof query !== 'string') return {};
+  
+  const brands = ['nike', 'adidas', 'samsung', 'apple', 'levis', 'zara', 'h&m'];
+  const products = ['shoes', 'tshirt', 'jeans', 'mobile', 'laptop', 'headphones', 'watch'];
+  const sizes = ['xs', 's', 'm', 'l', 'xl', '6', '7', '8', '9', '10'];
+  
+  const lowerQuery = query.toLowerCase();
+  
+  const brand = brands.find(b => lowerQuery.includes(b)) || '';
+  const product = products.find(p => lowerQuery.includes(p)) || '';
+  const size = sizes.find(s => lowerQuery.includes(`size ${s}`) || lowerQuery.includes(` ${s} `)) || '';
+  const pincodeMatch = lowerQuery.match(/\b\d{6}\b/);
+  const pincode = pincodeMatch ? pincodeMatch[0] : '';
+  
+  return { brand, product, size, pincode };
+}
 
 export default function ProductSearchPage() {
-  const [searchQuery, setSearchQuery] = useState('Nike running shoes');
-  const [pincode, setPincode] = useState('411014');
-  const [brand, setBrand] = useState('All');
-  const [productType, setProductType] = useState('Shoes');
-  const [size, setSize] = useState('All');
+  const [searchParams, setSearchParams] = useState({
+    brand: '',
+    product: '',
+    size: '',
+    pincode: '',
+    naturalSearch: 'Nike shoes size 9 in 411014'
+  });
   const [results, setResults] = useState<Product[]>([]);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [resultsCountText, setResultsCountText] = useState("0 products found");
 
-  const availableSizes = useMemo(() => {
-    if (productType === 'Shoes') return filterOptions.sizes.Shoes;
-    if (productType === 'T-shirt') return filterOptions.sizes['T-shirt'];
-    return [];
-  }, [productType]);
-
-  useEffect(() => {
-    // Reset size filter when product type changes
-    setSize('All');
-  }, [productType]);
-
-  const handleSearch = () => {
-    let filteredProducts = mockProducts;
-
-    // Filter by search query
-    if (searchQuery) {
-      const lowercasedQuery = searchQuery.toLowerCase();
-      filteredProducts = filteredProducts.filter(
-        (product) =>
-          product.name.toLowerCase().includes(lowercasedQuery) ||
-          product.brand.toLowerCase().includes(lowercasedQuery) ||
-          product.type.toLowerCase().includes(lowercasedQuery)
-      );
-    }
-
-    // Filter by brand
-    if (brand !== 'All') {
-      filteredProducts = filteredProducts.filter((p) => p.brand === brand);
-    }
-
-    // Filter by product type
-    if (productType !== 'All') {
-      filteredProducts = filteredProducts.filter((p) => p.type === productType);
-    }
-
-    // Filter by size
-    if (size !== 'All') {
-      filteredProducts = filteredProducts.filter((p) => p.size === size);
-    }
-
-    // Sort by price (lowest first), and put out-of-stock items last
-    const sortedProducts = filteredProducts.sort((a, b) => {
-      if (a.availability === 'in-stock' && b.availability === 'out-of-stock')
-        return -1;
-      if (a.availability === 'out-of-stock' && b.availability === 'in-stock')
-        return 1;
-      return a.price - b.price;
-    });
-
-    setResults(sortedProducts);
+  const handleParamChange = (param: keyof typeof searchParams, value: string) => {
+    setSearchParams(prev => ({ ...prev, [param]: value }));
   };
-  
-  // Initial search on component mount
+
+  const generateProductVariants = useCallback((productKey: string, currentSearchParams: typeof searchParams): Product[] => {
+      const baseProduct = productDatabase[productKey as keyof typeof productDatabase];
+      if (!baseProduct) return [];
+
+      const products: Product[] = [];
+      const numPlatforms = Math.floor(Math.random() * 3) + 5; // 5-7 platforms
+      const shuffledPlatforms = [...platforms].sort(() => 0.5 - Math.random());
+
+      for (let i = 0; i < numPlatforms; i++) {
+          const platform = shuffledPlatforms[i];
+          const priceVariation = 0.85 + Math.random() * 0.3; // ±15% price variation
+          const finalPrice = Math.round(baseProduct.basePrice * platform.priceMultiplier * priceVariation);
+          
+          let productName = baseProduct.baseName;
+          if (currentSearchParams.size) {
+              productName += ` Size ${currentSearchParams.size.toUpperCase()}`;
+          }
+
+          let availability = 'In Stock';
+          let delivery = platform.baseDelivery;
+          if (currentSearchParams.pincode) {
+              if (Math.random() < 0.15) {
+                  availability = 'Not Available in ' + currentSearchParams.pincode;
+                  delivery = 'N/A';
+              } else if (Math.random() < 0.1) {
+                  availability = 'Limited Stock';
+              }
+          }
+
+          if (availability.startsWith('Not Available')) continue;
+
+          products.push({
+              id: `${productKey}-${platform.id}-${i}`,
+              name: productName,
+              price: finalPrice,
+              store: platform.id,
+              storeName: platform.name,
+              availability: availability,
+              deliveryTime: delivery,
+              rating: (3.5 + Math.random() * 1.5).toFixed(1),
+              url: `https://${platform.id}.com`,
+              brand: productKey.split('-')[0] || 'Unknown',
+              type: baseProduct.category,
+              size: currentSearchParams.size || 'N/A',
+              imageHint: baseProduct.category,
+              imageUrl: 'https://picsum.photos/seed/product/400'
+          });
+      }
+
+      return products;
+  }, []);
+
+  const handleSearch = useCallback(() => {
+    setLoading(true);
+    setResults([]);
+
+    setTimeout(() => {
+        let currentSearchParams = { ...searchParams };
+        if (currentSearchParams.naturalSearch.trim()) {
+            const parsed = parseNaturalLanguage(currentSearchParams.naturalSearch);
+            currentSearchParams = { 
+                brand: currentSearchParams.brand || parsed.brand || '',
+                product: currentSearchParams.product || parsed.product || '',
+                size: currentSearchParams.size || parsed.size || '',
+                pincode: currentSearchParams.pincode || parsed.pincode || '',
+                naturalSearch: currentSearchParams.naturalSearch
+            };
+        }
+
+        let products: Product[] = [];
+        const searchKeys = new Set<string>();
+
+        if (currentSearchParams.brand && currentSearchParams.product) {
+            const key = `${currentSearchParams.brand}-${currentSearchParams.product}`;
+            if (productDatabase[key as keyof typeof productDatabase]) searchKeys.add(key);
+        }
+
+        if (currentSearchParams.brand) {
+            Object.keys(productDatabase).forEach(key => {
+                if (key.startsWith(currentSearchParams.brand + '-')) searchKeys.add(key);
+            });
+        }
+        
+        if (currentSearchParams.product) {
+            if (productDatabase[currentSearchParams.product as keyof typeof productDatabase]) searchKeys.add(currentSearchParams.product);
+            Object.keys(productDatabase).forEach(key => {
+                if (key.endsWith('-' + currentSearchParams.product)) searchKeys.add(key);
+            });
+        }
+        
+        if (searchKeys.size === 0) {
+            ['tshirt', 'shoes', 'mobile'].forEach(k => searchKeys.add(k));
+        }
+        
+        searchKeys.forEach(key => {
+            const generated = generateProductVariants(key, currentSearchParams);
+            if (generated) products.push(...generated);
+        });
+
+        if (products.length === 0) {
+            const generated = generateProductVariants('tshirt', currentSearchParams);
+            if(generated) products.push(...generated);
+        }
+
+        products.sort((a, b) => a.price - b.price);
+        
+        setResults(products);
+        setResultsCountText(`${products.length} products found across 7 platforms`);
+        setLoading(false);
+    }, 1500);
+
+  }, [searchParams, generateProductVariants]);
+
   useEffect(() => {
     handleSearch();
   }, []);
 
-  const handleApplyFilters = () => {
-    handleSearch();
-    setIsSheetOpen(false);
-  }
+  useEffect(() => {
+    if(searchParams.naturalSearch.length > 10) {
+      const parsed = parseNaturalLanguage(searchParams.naturalSearch);
+      setSearchParams(prev => ({
+        ...prev,
+        brand: parsed.brand || prev.brand,
+        product: parsed.product || prev.product,
+        size: parsed.size || prev.size,
+        pincode: parsed.pincode || prev.pincode,
+      }));
+    }
+  }, [searchParams.naturalSearch]);
 
-  const Filters = ({ inSheet = false }) => (
-    <div className="space-y-6">
-      <div>
-        <Label htmlFor="brand-select">Brand</Label>
-        <Select value={brand} onValueChange={setBrand}>
-          <SelectTrigger id="brand-select">
-            <SelectValue placeholder="Select Brand" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Brands</SelectItem>
-            {filterOptions.brands.map((b) => (
-              <SelectItem key={b} value={b}>
-                {b}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <Label htmlFor="type-select">Product Type</Label>
-        <Select value={productType} onValueChange={setProductType}>
-          <SelectTrigger id="type-select">
-            <SelectValue placeholder="Select Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Types</SelectItem>
-            {filterOptions.productTypes.map((pt) => (
-              <SelectItem key={pt} value={pt}>
-                {pt}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <Label htmlFor="size-select">Size</Label>
-        <Select value={size} onValueChange={setSize} disabled={!availableSizes.length}>
-          <SelectTrigger id="size-select">
-            <SelectValue placeholder="Select Size" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All Sizes</SelectItem>
-            {availableSizes.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      {!inSheet && <Button onClick={handleSearch} className="w-full">Apply Filters</Button>}
-    </div>
-  );
 
   return (
     <>
-      <section className="bg-card py-12 md:py-20">
-        <div className="container mx-auto px-4 md:px-6">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="font-headline text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-              Find the best deals, instantly.
-            </h1>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Search for any product and let our AI find you the lowest price
-              across all major stores.
-            </p>
-            <form
-              className="mt-8 flex w-full flex-col items-center gap-2 sm:flex-row"
-              onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
-            >
-              <div className="relative w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="e.g., Nike running shoes size 9"
-                  className="w-full pl-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <div className="relative w-full sm:w-auto">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                  type="text"
-                  placeholder="Pincode"
-                  className="w-full pl-10 sm:w-32"
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                />
-              </div>
-              <Button type="submit" className="w-full sm:w-auto">
-                <Search className="mr-2 h-4 w-4 sm:hidden" />
-                Search
-              </Button>
-            </form>
-          </div>
+      <section className="bg-white/10 backdrop-blur-sm rounded-2xl p-7 shadow-lg mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+            {/* Filters */}
+            <div className="space-y-2">
+                <Label htmlFor="brand" className="text-white font-semibold">Brand</Label>
+                <Select value={searchParams.brand} onValueChange={(v) => handleParamChange('brand', v)}>
+                    <SelectTrigger id="brand" className="bg-white/20 border-white/30 text-white">
+                        <SelectValue placeholder="Select Brand" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Brands</SelectItem>
+                        <SelectItem value="nike">Nike</SelectItem>
+                        <SelectItem value="adidas">Adidas</SelectItem>
+                        <SelectItem value="samsung">Samsung</SelectItem>
+                        <SelectItem value="apple">Apple</SelectItem>
+                        <SelectItem value="levis">Levi's</SelectItem>
+                        <SelectItem value="zara">Zara</SelectItem>
+                        <SelectItem value="h&m">H&M</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="product" className="text-white font-semibold">Product Type</Label>
+                 <Select value={searchParams.product} onValueChange={(v) => handleParamChange('product', v)}>
+                    <SelectTrigger id="product" className="bg-white/20 border-white/30 text-white">
+                        <SelectValue placeholder="Select Product" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Products</SelectItem>
+                        <SelectItem value="shoes">Shoes</SelectItem>
+                        <SelectItem value="tshirt">T-Shirt</SelectItem>
+                        <SelectItem value="jeans">Jeans</SelectItem>
+                        <SelectItem value="mobile">Mobile Phone</SelectItem>
+                        <SelectItem value="laptop">Laptop</SelectItem>
+                        <SelectItem value="headphones">Headphones</SelectItem>
+                        <SelectItem value="watch">Watch</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="size" className="text-white font-semibold">Size</Label>
+                <Select value={searchParams.size} onValueChange={(v) => handleParamChange('size', v)}>
+                    <SelectTrigger id="size" className="bg-white/20 border-white/30 text-white">
+                        <SelectValue placeholder="Select Size" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="">All Sizes</SelectItem>
+                        <SelectItem value="xs">XS</SelectItem>
+                        <SelectItem value="s">S</SelectItem>
+                        <SelectItem value="m">M</SelectItem>
+                        <SelectItem value="l">L</SelectItem>
+                        <SelectItem value="xl">XL</SelectItem>
+                        <SelectItem value="6">Size 6</SelectItem>
+                        <SelectItem value="7">Size 7</SelectItem>
+                        <SelectItem value="8">Size 8</SelectItem>
+                        <SelectItem value="9">Size 9</SelectItem>
+                        <SelectItem value="10">Size 10</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="pincode" className="text-white font-semibold">Pincode</Label>
+                <Input type="text" id="pincode" placeholder="Enter pincode (e.g., 411014)" value={searchParams.pincode} onChange={(e) => handleParamChange('pincode', e.target.value)} maxLength={6} className="bg-white/20 border-white/30 text-white placeholder:text-white/70" />
+            </div>
+
+            {/* Natural Language Search */}
+            <div className="md:col-span-2 space-y-2">
+                <Label htmlFor="naturalSearch" className="text-white font-semibold">Or use Natural Language Search</Label>
+                <div className="relative">
+                    <Input 
+                        type="text" 
+                        id="naturalSearch" 
+                        placeholder="e.g., Nike running shoes size 9 in 411014" 
+                        value={searchParams.naturalSearch} 
+                        onChange={(e) => handleParamChange('naturalSearch', e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                        className="bg-white/20 border-white/30 text-white placeholder:text-white/70 h-14 text-lg pr-16"
+                    />
+                    <Button onClick={handleSearch} size="icon" className="absolute right-2 top-1/2 -translate-y-1/2 h-10 w-10 bg-gradient-to-r from-primary to-accent hover:scale-105 transition-transform">
+                        <Search />
+                    </Button>
+                </div>
+            </div>
         </div>
       </section>
 
-      <div className="container mx-auto px-4 md:px-6 py-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-          <aside className="hidden lg:block">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 font-headline">
-                  <SlidersHorizontal className="h-5 w-5" />
-                  Filters
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Filters />
-              </CardContent>
-            </Card>
-          </aside>
-
-          <div className="lg:col-span-3">
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Showing {results.length} results for &ldquo;{searchQuery}&rdquo;
-              </p>
-              <div className="flex items-center gap-2">
-                <div className="lg:hidden">
-                  <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                    <SheetTrigger asChild>
-                      <Button variant="outline" size="sm">
-                        <SlidersHorizontal className="mr-2 h-4 w-4" />
-                        Filters
-                      </Button>
-                    </SheetTrigger>
-                    <SheetContent className="flex flex-col">
-                      <SheetHeader className="flex-row items-center justify-between">
-                        <SheetTitle className="flex items-center gap-2 font-headline">
-                          <SlidersHorizontal className="h-5 w-5" />
-                          Filters
-                        </SheetTitle>
-                        <SheetClose>
-                          <X className="h-5 w-5" />
-                          <span className="sr-only">Close</span>
-                        </SheetClose>
-                      </SheetHeader>
-                      <Separator className="my-4" />
-                      <div className="flex-1">
-                        <Filters inSheet={true} />
-                      </div>
-                      <SheetFooter>
-                        <Button onClick={handleApplyFilters} className="w-full">Apply Filters</Button>
-                      </SheetFooter>
-                    </SheetContent>
-                  </Sheet>
-                </div>
-              </div>
+      {loading && (
+        <div className="text-center p-10 text-white">
+          <i className="fas fa-spinner fa-spin text-3xl"></i>
+          <p className="mt-2">Searching across multiple platforms...</p>
+        </div>
+      )}
+      
+      {!loading && (
+        <section className="bg-white rounded-2xl p-7 shadow-lg">
+            <div className="flex flex-col md:flex-row justify-between items-center mb-6 pb-4 border-b-2">
+              <h2 className="text-2xl font-bold">Search Results</h2>
+              <p className="font-semibold text-primary">{resultsCountText}</p>
             </div>
-
             {results.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {results.map((product) => (
-                  <ProductCard key={`${product.id}-${product.store}`} product={product} pincode={pincode} />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {results.map((product, index) => (
+                  <ProductCard key={product.id} product={product} isBest={index === 0} />
                 ))}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border py-24 text-center">
-                  <Search className="h-16 w-16 text-muted-foreground" />
-                  <h3 className="mt-4 font-headline text-xl font-semibold">No products found</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Try adjusting your search or filters.
-                  </p>
-              </div>
+                <div className="flex flex-col items-center justify-center rounded-lg py-24 text-center">
+                    <Search className="h-16 w-16 text-muted-foreground" />
+                    <h3 className="mt-4 font-headline text-xl font-semibold">No products found</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Try adjusting your search or filters.
+                    </p>
+                </div>
             )}
-          </div>
-        </div>
-      </div>
+        </section>
+      )}
     </>
   );
 }
