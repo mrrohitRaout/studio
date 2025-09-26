@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
   LayoutGrid,
   List,
+  X,
 } from 'lucide-react';
 import { mockProducts, filterOptions } from '@/lib/mock-data';
 import type { Product } from '@/types';
@@ -30,7 +31,9 @@ import { ProductCard } from '@/components/product-card';
 import { Separator } from '@/components/ui/separator';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -43,6 +46,7 @@ export default function ProductSearchPage() {
   const [productType, setProductType] = useState('Shoes');
   const [size, setSize] = useState('All');
   const [results, setResults] = useState<Product[]>([]);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const availableSizes = useMemo(() => {
     if (productType === 'Shoes') return filterOptions.sizes.Shoes;
@@ -101,7 +105,12 @@ export default function ProductSearchPage() {
     handleSearch();
   }, []);
 
-  const Filters = () => (
+  const handleApplyFilters = () => {
+    handleSearch();
+    setIsSheetOpen(false);
+  }
+
+  const Filters = ({ inSheet = false }) => (
     <div className="space-y-6">
       <div>
         <Label htmlFor="brand-select">Brand</Label>
@@ -151,7 +160,7 @@ export default function ProductSearchPage() {
           </SelectContent>
         </Select>
       </div>
-      <Button onClick={handleSearch} className="w-full">Apply Filters</Button>
+      {!inSheet && <Button onClick={handleSearch} className="w-full">Apply Filters</Button>}
     </div>
   );
 
@@ -223,22 +232,31 @@ export default function ProductSearchPage() {
               </p>
               <div className="flex items-center gap-2">
                 <div className="lg:hidden">
-                  <Sheet>
+                  <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
                     <SheetTrigger asChild>
                       <Button variant="outline" size="sm">
                         <SlidersHorizontal className="mr-2 h-4 w-4" />
                         Filters
                       </Button>
                     </SheetTrigger>
-                    <SheetContent>
-                      <SheetHeader>
+                    <SheetContent className="flex flex-col">
+                      <SheetHeader className="flex-row items-center justify-between">
                         <SheetTitle className="flex items-center gap-2 font-headline">
                           <SlidersHorizontal className="h-5 w-5" />
                           Filters
                         </SheetTitle>
+                        <SheetClose>
+                          <X className="h-5 w-5" />
+                          <span className="sr-only">Close</span>
+                        </SheetClose>
                       </SheetHeader>
                       <Separator className="my-4" />
-                      <Filters />
+                      <div className="flex-1">
+                        <Filters inSheet={true} />
+                      </div>
+                      <SheetFooter>
+                        <Button onClick={handleApplyFilters} className="w-full">Apply Filters</Button>
+                      </SheetFooter>
                     </SheetContent>
                   </Sheet>
                 </div>
