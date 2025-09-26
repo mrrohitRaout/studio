@@ -1,3 +1,46 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "nike-shoe-1",
+      "description": "Nike running shoes",
+      "imageUrl": "https://images.unsplash.com/photo-1597892657493-6847b9640bac?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxydW5uaW5nJTIwc2hvZXN8ZW58MHx8fHwxNzU4ODA3NDg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "running shoes"
+    },
+    {
+      "id": "nike-shoe-2",
+      "description": "White Nike sneakers",
+      "imageUrl": "https://images.unsplash.com/photo-1544441892-794166f1e3be?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx3aGl0ZSUyMHNuZWFrZXJzfGVufDB8fHx8MTc1ODgxNjU4M3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "white sneakers"
+    },
+    {
+      "id": "adidas-shoe-1",
+      "description": "Adidas basketball shoes",
+      "imageUrl": "https://images.unsplash.com/photo-1636031855107-ea6f414524f4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxiYXNrZXRiYWxsJTIwc2hvZXN8ZW58MHx8fHwxNzU4ODc2NTA4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "basketball shoes"
+    },
+    {
+      "id": "puma-shoe-1",
+      "description": "Puma lifestyle sneakers",
+      "imageUrl": "https://images.unsplash.com/photo-1626082179508-5d07daeea781?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxsaWZlc3R5bGUlMjBzbmVha2Vyc3xlbnwwfHx8fDE3NTg4NzY1MDh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lifestyle sneakers"
+    },
+    {
+      "id": "nike-tshirt-1",
+      "description": "Black Nike t-shirt",
+      "imageUrl": "https://images.unsplash.com/photo-1576558345433-58e777a5e423?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxibGFjayUyMHQtc2hpcnR8ZW58MHx8fHwxNzU4NzcwNzQwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "black t-shirt"
+    },
+    {
+      "id": "adidas-tshirt-1",
+      "description": "Blue Adidas t-shirt",
+      "imageUrl": "https://images.unsplash.com/photo-1558171813-4c088753af8f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxibHVlJTIwdC1zaGlydHxlbnwwfHx8fDE3NTg4MTE5NjJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "blue t-shirt"
+    },
+    {
+      "id": "laptop-1",
+      "description": "Modern laptop computer",
+      "imageUrl": "https://images.unsplash.com/photo-1511385348-a52b4a160dc2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxsYXB0b3AlMjBjb21wdXRlcnxlbnwwfHx8fDE3NTg4NTAyMjF8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "laptop computer"
+    }
+  ]
 }
