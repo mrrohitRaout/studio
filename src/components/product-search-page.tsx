@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
@@ -37,14 +38,14 @@ function parseNaturalLanguage(query: string): Partial<{[key: string]: string}> {
 
 export default function ProductSearchPage() {
   const [searchParams, setSearchParams] = useState({
-    brand: '',
-    product: '',
-    size: '',
+    brand: 'all-brands',
+    product: 'all-products',
+    size: 'all-sizes',
     pincode: '',
-    naturalSearch: 'Nike shoes size 9 in 411014'
+    naturalSearch: ''
   });
   const [results, setResults] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [resultsCountText, setResultsCountText] = useState("0 products found");
 
   const handleParamChange = (param: keyof typeof searchParams, value: string) => {
@@ -58,6 +59,9 @@ export default function ProductSearchPage() {
       const products: Product[] = [];
       const numPlatforms = Math.floor(Math.random() * 3) + 5; // 5-7 platforms
       const shuffledPlatforms = [...platforms].sort(() => 0.5 - Math.random());
+      
+      const searchSize = currentSearchParams.size.startsWith('all-') ? '' : currentSearchParams.size;
+      const searchPincode = currentSearchParams.pincode;
 
       for (let i = 0; i < numPlatforms; i++) {
           const platform = shuffledPlatforms[i];
@@ -65,15 +69,15 @@ export default function ProductSearchPage() {
           const finalPrice = Math.round(baseProduct.basePrice * platform.priceMultiplier * priceVariation);
           
           let productName = baseProduct.baseName;
-          if (currentSearchParams.size) {
-              productName += ` Size ${currentSearchParams.size.toUpperCase()}`;
+          if (searchSize) {
+              productName += ` Size ${searchSize.toUpperCase()}`;
           }
 
           let availability = 'In Stock';
           let delivery = platform.baseDelivery;
-          if (currentSearchParams.pincode) {
+          if (searchPincode) {
               if (Math.random() < 0.15) {
-                  availability = 'Not Available in ' + currentSearchParams.pincode;
+                  availability = 'Not Available in ' + searchPincode;
                   delivery = 'N/A';
               } else if (Math.random() < 0.1) {
                   availability = 'Limited Stock';
@@ -94,7 +98,7 @@ export default function ProductSearchPage() {
               url: `https://${platform.id}.com`,
               brand: productKey.split('-')[0] || 'Unknown',
               type: baseProduct.category,
-              size: currentSearchParams.size || 'N/A',
+              size: searchSize || 'N/A',
               imageHint: baseProduct.category,
               imageUrl: 'https://picsum.photos/seed/product/400'
           });
@@ -108,17 +112,26 @@ export default function ProductSearchPage() {
     setResults([]);
 
     setTimeout(() => {
-        let currentSearchParams = { ...searchParams };
-        if (currentSearchParams.naturalSearch.trim()) {
-            const parsed = parseNaturalLanguage(currentSearchParams.naturalSearch);
-            currentSearchParams = { 
-                brand: currentSearchParams.brand || parsed.brand || '',
-                product: currentSearchParams.product || parsed.product || '',
-                size: currentSearchParams.size || parsed.size || '',
-                pincode: currentSearchParams.pincode || parsed.pincode || '',
-                naturalSearch: currentSearchParams.naturalSearch
+        let tempParams = { ...searchParams };
+
+        if (tempParams.naturalSearch.trim()) {
+            const parsed = parseNaturalLanguage(tempParams.naturalSearch);
+            tempParams = { 
+                ...tempParams,
+                brand: tempParams.brand === 'all-brands' ? (parsed.brand || 'all-brands') : tempParams.brand,
+                product: tempParams.product === 'all-products' ? (parsed.product || 'all-products') : tempParams.product,
+                size: tempParams.size === 'all-sizes' ? (parsed.size || 'all-sizes') : tempParams.size,
+                pincode: tempParams.pincode || parsed.pincode || '',
             };
         }
+
+        const currentSearchParams = {
+            brand: tempParams.brand.startsWith('all-') ? '' : tempParams.brand,
+            product: tempParams.product.startsWith('all-') ? '' : tempParams.product,
+            size: tempParams.size.startsWith('all-') ? '' : tempParams.size,
+            pincode: tempParams.pincode,
+            naturalSearch: tempParams.naturalSearch,
+        };
 
         let products: Product[] = [];
         const searchKeys = new Set<string>();
@@ -142,23 +155,23 @@ export default function ProductSearchPage() {
         }
         
         if (searchKeys.size === 0) {
-            ['tshirt', 'shoes', 'mobile'].forEach(k => searchKeys.add(k));
+            ['nike-shoes', 'adidas-tshirt', 'samsung-mobile'].forEach(k => searchKeys.add(k));
         }
         
         searchKeys.forEach(key => {
-            const generated = generateProductVariants(key, currentSearchParams);
+            const generated = generateProductVariants(key, tempParams);
             if (generated) products.push(...generated);
         });
 
         if (products.length === 0) {
-            const generated = generateProductVariants('tshirt', currentSearchParams);
+            const generated = generateProductVariants('tshirt', tempParams);
             if(generated) products.push(...generated);
         }
 
         products.sort((a, b) => a.price - b.price);
         
         setResults(products);
-        setResultsCountText(`${products.length} products found across 7 platforms`);
+        setResultsCountText(`${products.length} products found across ${new Set(products.map(p => p.store)).size} platforms`);
         setLoading(false);
     }, 1500);
 
@@ -166,6 +179,7 @@ export default function ProductSearchPage() {
 
   useEffect(() => {
     handleSearch();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -194,7 +208,7 @@ export default function ProductSearchPage() {
                         <SelectValue placeholder="Select Brand" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">All Brands</SelectItem>
+                        <SelectItem value="all-brands">All Brands</SelectItem>
                         <SelectItem value="nike">Nike</SelectItem>
                         <SelectItem value="adidas">Adidas</SelectItem>
                         <SelectItem value="samsung">Samsung</SelectItem>
@@ -212,7 +226,7 @@ export default function ProductSearchPage() {
                         <SelectValue placeholder="Select Product" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">All Products</SelectItem>
+                        <SelectItem value="all-products">All Products</SelectItem>
                         <SelectItem value="shoes">Shoes</SelectItem>
                         <SelectItem value="tshirt">T-Shirt</SelectItem>
                         <SelectItem value="jeans">Jeans</SelectItem>
@@ -230,7 +244,7 @@ export default function ProductSearchPage() {
                         <SelectValue placeholder="Select Size" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="">All Sizes</SelectItem>
+                        <SelectItem value="all-sizes">All Sizes</SelectItem>
                         <SelectItem value="xs">XS</SelectItem>
                         <SelectItem value="s">S</SelectItem>
                         <SelectItem value="m">M</SelectItem>
@@ -302,4 +316,5 @@ export default function ProductSearchPage() {
       )}
     </>
   );
-}
+
+    
