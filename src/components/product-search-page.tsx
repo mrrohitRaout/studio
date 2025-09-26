@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { productDatabase, platforms } from '@/lib/mock-data';
 import type { Product } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -271,8 +271,8 @@ export default function ProductSearchPage() {
       </section>
 
       {loading && (
-        <div className="text-center p-10 text-white">
-          <i className="fas fa-spinner fa-spin text-3xl"></i>
+        <div className="text-center p-10 text-white flex flex-col items-center justify-center">
+          <Loader2 className="animate-spin text-3xl h-10 w-10" />
           <p className="mt-2">Searching across multiple platforms...</p>
         </div>
       )}

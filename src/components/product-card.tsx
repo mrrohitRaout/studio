@@ -1,6 +1,7 @@
 import type { Product } from '@/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { CheckCircle, ShoppingCart, Star, Truck } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -40,15 +41,15 @@ export function ProductCard({ product, isBest }: ProductCardProps) {
       </p>
       <div className="mb-4 space-y-2 text-sm text-muted-foreground">
         <div className="flex items-center gap-2">
-            <i className="fas fa-check-circle text-green-500 w-4 text-center"></i> 
+            <CheckCircle className="h-4 w-4 text-green-500" />
             <span>{product.availability}</span>
         </div>
         <div className="flex items-center gap-2">
-            <i className="fas fa-truck w-4 text-center"></i> 
+            <Truck className="h-4 w-4" />
             <span>{product.deliveryTime}</span>
         </div>
         <div className="flex items-center gap-2">
-            <i className="fas fa-star text-yellow-500 w-4 text-center"></i>
+            <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
             <span>{product.rating}</span>
         </div>
       </div>
@@ -57,7 +58,7 @@ export function ProductCard({ product, isBest }: ProductCardProps) {
         onClick={() => window.open(product.url, '_blank')}
         className="w-full bg-gradient-to-r from-primary to-accent text-white font-bold text-base hover:scale-105 transition-transform"
       >
-        <i className="fas fa-shopping-cart mr-2"></i>
+        <ShoppingCart className="mr-2 h-5 w-5" />
         Buy on {product.storeName}
       </Button>
     </div>
